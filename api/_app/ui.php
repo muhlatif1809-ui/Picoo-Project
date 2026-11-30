@@ -443,7 +443,7 @@ function pico_ui_effects(): string
   }
 
   dialog {
-    max-width: min(92vw, 420px);
+    max-inline-size: min(92dvw, 480px);
   }
 
   @media (max-width: 380px) {
@@ -466,18 +466,6 @@ function pico_ui_effects(): string
       right: 8px;
       bottom: 8px;
       font-size: 1.1rem;
-    }
-  }
-
-  @media (min-width: 768px) {
-    .app {
-      max-width: 480px;
-      margin: 0 auto;
-      box-shadow: 0 12px 40px rgba(15, 23, 42, 0.08);
-    }
-    .app .nav,
-    .app .foot {
-      max-width: 480px;
     }
   }
 
@@ -762,18 +750,25 @@ function aset_versi(string $file): string
 }
 
 /**
- * Membuat navigasi berdasarkan daftar menu.
+ * Membuat navigasi responsif (bottom bar di mobile, sidebar kiri di desktop).
  */
-function nav(array $items, string $on): string
+function nav(array $items, string $on, string $subtitle = 'Kantin AX'): string
 {
-    $h = '<nav class="nav">';
+    $h = '<nav class="nav" aria-label="Navigasi utama">'
+        . '<div class="nav-brand">'
+        . '<img src="/img/pico-logo.png" alt="Logo PICO">'
+        . '<div class="nav-brand-txt"><b>PICO</b><small>' . e($subtitle) . '</small></div>'
+        . '</div>'
+        . '<div class="nav-links">';
 
     foreach ($items as [$href, $icon, $label]) {
-        $h .= '<a href="' . $href . '" class="' . ($on === $href ? 'on' : '') . '">'
-            . ico($icon) . $label . '</a>';
+        $isOn = ($on === $href);
+        $h .= '<a href="' . $href . '" class="' . ($isOn ? 'on' : '') . '"'
+            . ($isOn ? ' aria-current="page"' : '') . '>'
+            . ico($icon) . '<span>' . e($label) . '</span></a>';
     }
 
-    return $h . '</nav>';
+    return $h . '</div></nav>';
 }
 
 /**
@@ -786,7 +781,7 @@ function nav_pel(string $on): string
         ['/keranjang', 'cart', 'Keranjang'],
         ['/riwayat', 'book', 'Riwayat'],
         ['/profil', 'user', 'Profil']
-    ], $on);
+    ], $on, 'Pembeli · Kantin AX');
 }
 
 /**
@@ -800,7 +795,7 @@ function nav_pen(string $on): string
         ['/penjual/menu', 'fork', 'Menu'],
         ['/penjual/riwayat', 'clock', 'Riwayat'],
         ['/penjual/profil', 'user', 'Profil']
-    ], $on);
+    ], $on, 'Penjual · Kantin AX');
 }
 
 /**

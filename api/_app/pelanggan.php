@@ -339,47 +339,57 @@ function r_home(): void
         <div class="sec-head">
           <h3>Menu</h3><small><?= count($items) ?> menu</small>
         </div>
-        <?php foreach ($items as $i):
-          $ada = $i['buka'] && $i['tersedia'] && (int) $i['stok'] > 0; ?>
-          <a class="mres <?= $ada ? '' : 'off' ?>" href="/menu?stand=<?= (int) $i['stand_id'] ?>">
-            <div class="thumb"><?= img($i['foto_url']) ?></div>
-            <div class="mres-info"><b><?= e($i['nama']) ?></b>
-              <span class="mres-stand"><?= ic('store', 13) ?><?= e($i['stand_nama']) ?> · Kios <?= e($i['kios']) ?></span>
-              <strong><?= rp($i['harga']) ?></strong>
-            </div>
-            <span class="badge <?= $ada ? '' : 'off' ?>"><?= !$i['buka'] ? 'Tutup' : ($ada ? 'Tersedia' : 'Habis') ?></span>
-          </a>
-        <?php endforeach; endif; ?>
+        <div class="mres-grid">
+          <?php foreach ($items as $i):
+            $ada = $i['buka'] && $i['tersedia'] && (int) $i['stok'] > 0; ?>
+            <a class="mres <?= $ada ? '' : 'off' ?>" href="/menu?stand=<?= (int) $i['stand_id'] ?>">
+              <div class="thumb"><?= img($i['foto_url']) ?></div>
+              <div class="mres-info"><b><?= e($i['nama']) ?></b>
+                <span class="mres-stand"><?= ic('store', 13) ?><?= e($i['stand_nama']) ?> · Kios <?= e($i['kios']) ?></span>
+                <strong><?= rp($i['harga']) ?></strong>
+              </div>
+              <span class="badge <?= $ada ? '' : 'off' ?>"><?= !$i['buka'] ? 'Tutup' : ($ada ? 'Tersedia' : 'Habis') ?></span>
+            </a>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
       <?php if ($stands): ?>
         <div class="sec-head">
           <h3>Stand</h3><small><?= count($stands) ?> stand</small>
         </div>
-        <?php foreach ($stands as $s):
-          $buka = $s['buka']; ?>
-          <a class="stand <?= $buka ? '' : 'off' ?>" href="/menu?stand=<?= (int) $s['id'] ?>">
-            <div class="thumb"><?= img($s['foto_url']) ?></div>
-            <div><b><?= e($s['nama']) ?></b><small>Kios
-                <?= e($s['kios']) ?></small><small><?= $buka ? (int) $s['jml_menu'] . ' Menu' : 'sedang tutup' ?></small></div>
-            <span class="badge <?= $buka ? '' : 'off' ?>"><?= $buka ? 'Buka' : 'Tutup' ?></span>
-          </a>
-        <?php endforeach; endif; ?>
+        <div class="stand-grid">
+          <?php foreach ($stands as $s):
+            $buka = $s['buka']; ?>
+            <a class="stand <?= $buka ? '' : 'off' ?>" href="/menu?stand=<?= (int) $s['id'] ?>">
+              <div class="thumb"><?= img($s['foto_url']) ?></div>
+              <div><b><?= e($s['nama']) ?></b><small>Kios
+                  <?= e($s['kios']) ?></small><small><?= $buka ? (int) $s['jml_menu'] . ' Menu' : 'sedang tutup' ?></small></div>
+              <span class="badge <?= $buka ? '' : 'off' ?>"><?= $buka ? 'Buka' : 'Tutup' ?></span>
+            </a>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
       <?php if (!$items && !$stands)
         echo empty_state('search', 'Tidak ditemukan', 'Coba kata kunci lain, misalnya nama makanan atau nama stand.'); ?>
     <?php else: ?>
       <div class="sec-head">
         <h3>Stand</h3><small><?= count($stands) ?> stand</small>
       </div>
-      <?php foreach ($stands as $s):
-        $buka = $s['buka']; ?>
-        <a class="stand <?= $buka ? '' : 'off' ?>" href="/menu?stand=<?= (int) $s['id'] ?>">
-          <div class="thumb"><?= img($s['foto_url']) ?></div>
-          <div><b><?= e($s['nama']) ?></b><small>Kios
-              <?= e($s['kios']) ?></small><small><?= $buka ? (int) $s['jml_menu'] . ' Menu' : 'sedang tutup' ?></small></div>
-          <span class="badge <?= $buka ? '' : 'off' ?>"><?= $buka ? 'Buka' : 'Tutup' ?></span>
-        </a>
-      <?php endforeach;
-      if (!$stands)
-        echo empty_box('Belum ada stand.'); ?>
+      <?php if ($stands): ?>
+        <div class="stand-grid">
+          <?php foreach ($stands as $s):
+            $buka = $s['buka']; ?>
+            <a class="stand <?= $buka ? '' : 'off' ?>" href="/menu?stand=<?= (int) $s['id'] ?>">
+              <div class="thumb"><?= img($s['foto_url']) ?></div>
+              <div><b><?= e($s['nama']) ?></b><small>Kios
+                  <?= e($s['kios']) ?></small><small><?= $buka ? (int) $s['jml_menu'] . ' Menu' : 'sedang tutup' ?></small></div>
+              <span class="badge <?= $buka ? '' : 'off' ?>"><?= $buka ? 'Buka' : 'Tutup' ?></span>
+            </a>
+          <?php endforeach; ?>
+        </div>
+      <?php else:
+        echo empty_box('Belum ada stand.');
+      endif; ?>
     <?php endif; ?>
   </div><?= nav_pel('/home') ?>
   <?php layout('Home', ob_get_clean());
@@ -523,39 +533,41 @@ function r_cart(): void
   $n = count($d['items']);
   ob_start();
   echo hdx('Keranjang', $n ? ic('store', 15) . '<span>' . e($d['stand']['nama']) . '</span>' : 'Belum ada menu', ['icon' => 'cart', 'count' => $n]); ?>
-  <div class="bd">
-    <?php foreach ($d['items'] as $x): ?>
-      <div class="item">
-        <div class="thumb"><?= img($x['foto']) ?></div>
-        <div class="t">
-          <b><?= e($x['nama']) ?></b><small><?= rp($x['harga']) ?></small><?= $x['cat'] ? '<small><br>' . e($x['cat']) . '</small>' : '' ?>
-        </div>
-        <form method="post" action="/keranjang/ubah" class="qty"><input type="hidden" name="id"
-            value="<?= (int) $x['id'] ?>">
-          <button name="d" value="-1" aria-label="Kurangi">-</button><b><?= (int) $x['jml'] ?></b><button name="d" value="1"
-            class="p" aria-label="Tambah">+</button>
-        </form>
+  <div class="bd <?= $n ? 'ck-layout' : '' ?>">
+    <?php if ($n): ?>
+      <div class="ck-list">
+        <?php foreach ($d['items'] as $x): ?>
+          <div class="item">
+            <div class="thumb"><?= img($x['foto']) ?></div>
+            <div class="t">
+              <b><?= e($x['nama']) ?></b><small><?= rp($x['harga']) ?></small><?= $x['cat'] ? '<small><br>' . e($x['cat']) . '</small>' : '' ?>
+            </div>
+            <form method="post" action="/keranjang/ubah" class="qty"><input type="hidden" name="id"
+                value="<?= (int) $x['id'] ?>">
+              <button name="d" value="-1" aria-label="Kurangi">-</button><b><?= (int) $x['jml'] ?></b><button name="d" value="1"
+                class="p" aria-label="Tambah">+</button>
+            </form>
+          </div>
+        <?php endforeach; ?>
       </div>
-    <?php endforeach;
-    if (!$n)
-      echo empty_state('cart', 'Keranjangmu masih kosong', 'Pilih stand di Home, lalu tambahkan menu yang kamu mau.', '/home', 'Lihat stand'); ?>
+      <?php $totalPorsi = array_sum(array_map(fn($it) => (int) $it['jml'], $d['items'])); ?>
+      <div class="foot ck-foot">
+        <div class="ck-summary">
+          <div class="ck-menu-top">
+            <b><?= $n ?> Menu</b>
+            <span class="ck-porsi">· <?= $totalPorsi ?> porsi dipilih</span>
+          </div>
+          <div class="ck-total-bottom">
+            <span class="ck-total-lbl">Total pembayaran</span>
+            <strong class="ck-total-val"><?= rp($d['total']) ?></strong>
+          </div>
+        </div>
+        <a class="btn ck-btn" href="/opsi">Checkout</a>
+      </div>
+    <?php else:
+      echo empty_state('cart', 'Keranjangmu masih kosong', 'Pilih stand di Home, lalu tambahkan menu yang kamu mau.', '/home', 'Lihat stand');
+    endif; ?>
   </div>
-  <?php if ($n):
-    $totalPorsi = array_sum(array_map(fn($it) => (int) $it['jml'], $d['items'])); ?>
-    <div class="foot ck-foot" style="bottom:64px">
-      <div class="ck-summary">
-        <div class="ck-menu-top">
-          <b><?= $n ?> Menu</b>
-          <span class="ck-porsi">· <?= $totalPorsi ?> porsi dipilih</span>
-        </div>
-        <div class="ck-total-bottom">
-          <span class="ck-total-lbl">Total pembayaran</span>
-          <strong class="ck-total-val"><?= rp($d['total']) ?></strong>
-        </div>
-      </div>
-      <a class="btn ck-btn" href="/opsi">Checkout</a>
-    </div>
-  <?php endif; ?>
   <?= nav_pel('/keranjang');
   layout('Keranjang', ob_get_clean());
 }
@@ -764,80 +776,86 @@ function r_qris(): void
       (<?= e(LAY[$o['layanan']] ?? '') ?>)</p>
     <h1 style="margin:6px 0"><?= rp($o['total']) ?></h1>
 
-    <!-- Gambar QRIS Stand + Tombol Simpan ke Galeri -->
-    <div id="qr-wrap"
-      style="margin:12px auto 14px;width:100%;max-width:300px;background:#fff;padding:16px;border-radius:18px;box-shadow:0 4px 16px rgba(0,0,0,.08);transition:all .3s ease">
+    <div class="qris-grid">
+      <div class="qris-col-qr">
+        <!-- Gambar QRIS Stand + Tombol Simpan ke Galeri -->
+        <div id="qr-wrap"
+          style="margin:12px auto 14px;width:100%;max-width:300px;background:#fff;padding:16px;border-radius:18px;box-shadow:0 4px 16px rgba(0,0,0,.08);transition:all .3s ease">
+          <?php if ($qrStandUrl !== ''): ?>
+            <img id="img-qr-stand" src="<?= e($qrStandUrl) ?>" alt="QRIS <?= e($o['stands']['nama'] ?? 'Stand') ?>"
+              title="Ketuk untuk memperbesar"
+              style="width:100%;height:auto;border-radius:10px;display:block;cursor:zoom-in;image-rendering:-webkit-optimize-contrast;image-rendering:crisp-edges">
+            <div style="display:flex;gap:8px;justify-content:center;margin-top:14px">
+              <a href="<?= e($qrStandUrl) ?>" download="QRIS-<?= e($o['stands']['nama'] ?? 'PICO') ?>-<?= e($o['kode']) ?>.png"
+                style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#fff7ed;border:1px solid #fed7aa;color:#c2410c;padding:9px 12px;border-radius:10px;font-size:.82rem;font-weight:700;text-decoration:none">
+                ⬇ Simpan QRIS ke Galeri
+              </a>
+              <button type="button" id="btn-zoom-qr" aria-label="Perbesar QR"
+                style="border:1px solid #e2e8f0;background:#f8fafc;color:#334155;padding:9px 12px;border-radius:10px;font-size:.82rem;font-weight:600;cursor:pointer">
+                <?= ic('search', 18) ?>
+              </button>
+            </div>
+          <?php else: ?>
+            <div class="qr" role="img" aria-label="Kode QR pembayaran"><?= $qrFallback ?></div>
+            <small class="mut" style="display:block;margin-top:10px;color:#b42318;font-size:.78rem">
+              Penjual belum mengunggah foto QRIS di menu Profil Penjual.
+            </small>
+          <?php endif; ?>
+        </div>
+      </div>
+
       <?php if ($qrStandUrl !== ''): ?>
-        <img id="img-qr-stand" src="<?= e($qrStandUrl) ?>" alt="QRIS <?= e($o['stands']['nama'] ?? 'Stand') ?>"
-          title="Ketuk untuk memperbesar"
-          style="width:100%;height:auto;border-radius:10px;display:block;cursor:zoom-in;image-rendering:-webkit-optimize-contrast;image-rendering:crisp-edges">
-        <div style="display:flex;gap:8px;justify-content:center;margin-top:14px">
-          <a href="<?= e($qrStandUrl) ?>" download="QRIS-<?= e($o['stands']['nama'] ?? 'PICO') ?>-<?= e($o['kode']) ?>.png"
-            style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#fff7ed;border:1px solid #fed7aa;color:#c2410c;padding:9px 12px;border-radius:10px;font-size:.82rem;font-weight:700;text-decoration:none">
-            ⬇ Simpan QRIS ke Galeri
-          </a>
-          <button type="button" id="btn-zoom-qr" aria-label="Perbesar QR"
-            style="border:1px solid #e2e8f0;background:#f8fafc;color:#334155;padding:9px 12px;border-radius:10px;font-size:.82rem;font-weight:600;cursor:pointer">
-            <?= ic('search', 18) ?>
-          </button>
-        </div>
-      <?php else: ?>
-        <div class="qr" role="img" aria-label="Kode QR pembayaran"><?= $qrFallback ?></div>
-        <small class="mut" style="display:block;margin-top:10px;color:#b42318;font-size:.78rem">
-          Penjual belum mengunggah foto QRIS di menu Profil Penjual.
-        </small>
+        <!-- Dialog Zoom Fullscreen -->
+        <dialog id="dlg-zoom-qr"
+          style="border:0;border-radius:16px;padding:16px;max-width:92vw;background:#fff;box-shadow:0 20px 40px rgba(0,0,0,.35)">
+          <div style="text-align:center">
+            <b style="display:block;margin-bottom:8px;font-size:.95rem">QRIS <?= e($o['stands']['nama'] ?? '') ?></b>
+            <img src="<?= e($qrStandUrl) ?>" alt="QRIS Zoom"
+              style="width:82vw;max-width:420px;height:auto;display:block;margin:0 auto;border-radius:8px">
+            <button type="button" id="close-zoom-qr" class="btn sec" style="margin-top:12px">Tutup</button>
+          </div>
+        </dialog>
       <?php endif; ?>
-    </div>
 
-    <?php if ($qrStandUrl !== ''): ?>
-      <!-- Dialog Zoom Fullscreen -->
-      <dialog id="dlg-zoom-qr"
-        style="border:0;border-radius:16px;padding:16px;max-width:92vw;background:#fff;box-shadow:0 20px 40px rgba(0,0,0,.35)">
-        <div style="text-align:center">
-          <b style="display:block;margin-bottom:8px;font-size:.95rem">QRIS <?= e($o['stands']['nama'] ?? '') ?></b>
-          <img src="<?= e($qrStandUrl) ?>" alt="QRIS Zoom"
-            style="width:82vw;max-width:420px;height:auto;display:block;margin:0 auto;border-radius:8px">
-          <button type="button" id="close-zoom-qr" class="btn sec" style="margin-top:12px">Tutup</button>
+      <!-- Animasi Sukses -->
+      <div id="qr-sukses" hidden
+        style="margin:28px auto;padding:24px;max-width:260px;background:#d6f3e1;color:#146c3b;border-radius:18px">
+        <div style="font-size:3rem;line-height:1">✅</div>
+        <h3 style="margin:10px 0 4px">Pembayaran Berhasil!</h3>
+        <small>Bukti pembayaran dan pesanan sedang diteruskan ke penjual...</small>
+      </div>
+
+      <div class="qris-col-form">
+        <span class="timer" id="qr-timer" data-exp="<?= $exp ?>">Bayar dalam --:--</span>
+
+        <!-- Kotak Upload Bukti Pembayaran -->
+        <div id="bukti-box" class="bukti-upload-card">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <b style="font-size:.85rem;color:#0f172a">Bukti Pembayaran <span style="color:#dc2626">*</span></b>
+            <small id="bukti-status" style="font-size:.75rem;color:#dc2626;font-weight:600">Wajib diunggah</small>
+          </div>
+          <small class="mut" style="display:block;font-size:.76rem;margin-top:2px">
+            Unggah screenshot/foto bukti transfer QRIS (JPG, PNG, WebP, maks. 2 MB) untuk mengaktifkan tombol konfirmasi.
+          </small>
+          <label for="input-bukti" class="bukti-upload-btn" id="lbl-bukti">
+            📷 <span id="txt-pilih-bukti">Pilih Foto Bukti Transfer</span>
+          </label>
+          <div id="bukti-preview" class="bukti-preview-wrap" hidden>
+            <img id="img-bukti-preview" src="" alt="Preview Bukti Transfer">
+          </div>
         </div>
-      </dialog>
-    <?php endif; ?>
 
-    <!-- Animasi Sukses -->
-    <div id="qr-sukses" hidden
-      style="margin:28px auto;padding:24px;max-width:260px;background:#d6f3e1;color:#146c3b;border-radius:18px">
-      <div style="font-size:3rem;line-height:1">✅</div>
-      <h3 style="margin:10px 0 4px">Pembayaran Berhasil!</h3>
-      <small>Bukti pembayaran dan pesanan sedang diteruskan ke penjual...</small>
-    </div>
-
-    <span class="timer" id="qr-timer" data-exp="<?= $exp ?>">Bayar dalam --:--</span>
-
-    <!-- Kotak Upload Bukti Pembayaran -->
-    <div id="bukti-box" class="bukti-upload-card">
-      <div style="display:flex;align-items:center;justify-content:space-between">
-        <b style="font-size:.85rem;color:#0f172a">Bukti Pembayaran <span style="color:#dc2626">*</span></b>
-        <small id="bukti-status" style="font-size:.75rem;color:#dc2626;font-weight:600">Wajib diunggah</small>
+        <div id="qr-hint"
+          style="margin:14px auto 0;max-width:300px;text-align:left;background:#f8fafc;border:1px solid #e2e8f0;padding:10px 14px;border-radius:12px;font-size:.8rem;color:#475569;line-height:1.5">
+          <b>Cara bayar pakai HP sendiri:</b>
+          <ol style="margin:4px 0 0;padding-left:18px">
+            <li>Klik <b>Simpan QRIS ke Galeri</b> di atas.</li>
+            <li>Buka <b>DANA / GoPay / M-Banking</b>, pilih <b>Scan QR</b> lalu ambil gambar dari <b>Galeri</b>.</li>
+            <li>Bayar sesuai nominal <b><?= rp($o['total']) ?></b>, lalu <b>screenshot bukti transfer</b>.</li>
+            <li>Unggah foto bukti transfer di atas, lalu klik <b>Saya sudah bayar</b>.</li>
+          </ol>
+        </div>
       </div>
-      <small class="mut" style="display:block;font-size:.76rem;margin-top:2px">
-        Unggah screenshot/foto bukti transfer QRIS (JPG, PNG, WebP, maks. 2 MB) untuk mengaktifkan tombol konfirmasi.
-      </small>
-      <label for="input-bukti" class="bukti-upload-btn" id="lbl-bukti">
-        📷 <span id="txt-pilih-bukti">Pilih Foto Bukti Transfer</span>
-      </label>
-      <div id="bukti-preview" class="bukti-preview-wrap" hidden>
-        <img id="img-bukti-preview" src="" alt="Preview Bukti Transfer">
-      </div>
-    </div>
-
-    <div id="qr-hint"
-      style="margin:14px auto 0;max-width:300px;text-align:left;background:#f8fafc;border:1px solid #e2e8f0;padding:10px 14px;border-radius:12px;font-size:.8rem;color:#475569;line-height:1.5">
-      <b>Cara bayar pakai HP sendiri:</b>
-      <ol style="margin:4px 0 0;padding-left:18px">
-        <li>Klik <b>Simpan QRIS ke Galeri</b> di atas.</li>
-        <li>Buka <b>DANA / GoPay / M-Banking</b>, pilih <b>Scan QR</b> lalu ambil gambar dari <b>Galeri</b>.</li>
-        <li>Bayar sesuai nominal <b><?= rp($o['total']) ?></b>, lalu <b>screenshot bukti transfer</b>.</li>
-        <li>Unggah foto bukti transfer di atas, lalu klik <b>Saya sudah bayar</b>.</li>
-      </ol>
     </div>
   </div>
 
@@ -1280,17 +1298,21 @@ function r_riwayat(): void
   ob_start();
   echo hdx('Riwayat', 'Pesanan 5 menit terakhir', ['icon' => 'receipt']); ?>
   <div class="bd">
-    <?php foreach ($l as $o): ?>
-      <a class="item order-item"
-        href="/<?= $o['status'] === 'menunggu_bayar' ? 'qris' : 'status' ?>?id=<?= (int) $o['id'] ?>" style="display:flex">
-        <div class="t"><b>#<?= e($o['kode']) ?> · <?= e($o['stands']['nama'] ?? '') ?></b>
-          <small><?= e(implode(', ', array_map(fn($i) => $i['jumlah'] . ' ' . $i['nama'], $o['pesanan_item']))) ?></small>
-        </div>
-        <div class="order-end"><b><?= rp($o['total']) ?></b><?= tag($o['status']) ?></div>
-      </a>
-    <?php endforeach;
-    if (!$l)
-      echo empty_box('Belum ada pesanan.'); ?>
+    <?php if ($l): ?>
+      <div class="order-grid">
+        <?php foreach ($l as $o): ?>
+          <a class="item order-item"
+            href="/<?= $o['status'] === 'menunggu_bayar' ? 'qris' : 'status' ?>?id=<?= (int) $o['id'] ?>" style="display:flex">
+            <div class="t"><b>#<?= e($o['kode']) ?> · <?= e($o['stands']['nama'] ?? '') ?></b>
+              <small><?= e(implode(', ', array_map(fn($i) => $i['jumlah'] . ' ' . $i['nama'], $o['pesanan_item']))) ?></small>
+            </div>
+            <div class="order-end"><b><?= rp($o['total']) ?></b><?= tag($o['status']) ?></div>
+          </a>
+        <?php endforeach; ?>
+      </div>
+    <?php else:
+      echo empty_box('Belum ada pesanan.');
+    endif; ?>
   </div><?= nav_pel('/riwayat');
   layout('Riwayat', ob_get_clean());
 }

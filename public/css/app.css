@@ -4393,3 +4393,429 @@ fieldset:disabled .btn {
   font-weight: 800;
   color: #1b2a4a;
 }
+
+/* ==================================================================
+   22. RESPONSIVE MOBILE, TABLET & DESKTOP (PEMBELI & PENJUAL)
+   - Mobile (< 768px): tetap mempertahankan layout aplikasi HP + bottom nav
+   - Tablet (768px - 959px): ekspansi grid & ruang baca lebih lega
+   - Desktop (>= 960px): navigasi sidebar kiri + grid multi-kolom adaptif
+   ================================================================== */
+
+/* Dasar mobile-first: dynamic viewport, container queries, & aspect-ratio */
+.app {
+  min-block-size: 100dvh;
+}
+.role-screen {
+  min-block-size: 100dvh;
+}
+.bd:not(.ck-layout):not(.edit-menu) {
+  container-type: inline-size;
+}
+.stand-grid,
+.mres-grid,
+.order-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  container-type: inline-size;
+}
+.stand-grid .stand,
+.mres-grid .mres,
+.order-grid .order-item {
+  margin-bottom: 0;
+}
+.pc .im {
+  aspect-ratio: 4 / 3;
+  block-size: auto;
+  min-block-size: 96px;
+}
+.pc .im img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.hd h1 {
+  font-size: clamp(1.32rem, 1.1rem + 0.85vw, 1.85rem);
+}
+.hx h1 {
+  font-size: clamp(1.22rem, 1.05rem + 0.7vw, 1.68rem);
+}
+.sx-name h1 {
+  font-size: clamp(1.18rem, 1.02rem + 0.65vw, 1.6rem);
+}
+
+/* Navigasi tunggal: header brand disembunyikan di mobile agar bottom-bar identik */
+.nav-brand {
+  display: none;
+}
+.nav-links {
+  display: contents;
+}
+.ck-foot {
+  bottom: 64px;
+}
+
+/* Container queries: komponen otomatis beradaptasi terhadap lebar induknya */
+@container (inline-size >= 540px) {
+  .stand-grid,
+  .mres-grid,
+  .order-grid {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+  }
+  .grid2 {
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 16px;
+  }
+  #menu-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 14px;
+  }
+  #menu-list .mrow {
+    margin-bottom: 0;
+  }
+  .seller-order-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 14px;
+  }
+  .seller-order-list .ocard,
+  .seller-order-list .so {
+    margin-bottom: 0;
+  }
+  .seller-order-list .es,
+  .seller-order-list .empty {
+    grid-column: 1 / -1;
+  }
+}
+
+@container (inline-size >= 740px) {
+  .seller-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
+/* Tablet (768px - 959px) */
+@media (min-width: 768px) {
+  .app {
+    max-inline-size: min(94dvw, 820px);
+    margin: 20px auto;
+    min-block-size: calc(100dvh - 40px);
+    border-radius: 26px;
+    box-shadow: 0 18px 44px rgba(27, 42, 74, 0.1);
+  }
+  .app:has(.auth) {
+    max-inline-size: 460px;
+    margin: 48px auto;
+    min-block-size: auto;
+    padding-bottom: 12px;
+  }
+  .role-screen {
+    min-block-size: calc(100dvh - 40px);
+  }
+  .nav,
+  .foot {
+    inline-size: min(94dvw, 820px);
+    width: min(94dvw, 820px);
+  }
+  dialog:not(.pico-modal) {
+    margin: auto;
+    border-radius: 22px;
+    inline-size: min(90dvw, 440px);
+    width: min(90dvw, 440px);
+  }
+  .qris-grid {
+    display: grid;
+    grid-template-columns: minmax(250px, 310px) minmax(0, 1fr);
+    gap: 22px;
+    align-items: start;
+    text-align: left;
+    max-inline-size: 740px;
+    margin: 16px auto 0;
+  }
+  .qris-grid #qr-wrap,
+  .qris-grid .bukti-upload-card,
+  .qris-grid #qr-hint {
+    max-width: none;
+    margin-inline: 0;
+  }
+  .qris-grid #qr-wrap {
+    margin-top: 0;
+  }
+  .qris-grid #qr-sukses {
+    grid-column: 1 / -1;
+  }
+  .qris-col-form .timer {
+    margin-top: 0;
+  }
+}
+
+/* Desktop (>= 960px): Sidebar kiri tetap + ruang konten adaptif */
+@media (min-width: 960px) {
+  body {
+    background: #eef2f7;
+  }
+
+  /* 1. Shell utama ber-navigasi (Pembeli & Penjual) */
+  .app:has(> .nav) {
+    max-inline-size: none;
+    inline-size: auto;
+    margin: 0 0 0 252px;
+    min-block-size: 100dvh;
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--bg);
+    padding-bottom: 48px;
+  }
+
+  /* Transformasi bottom nav menjadi sidebar kiri desktop */
+  .app:has(> .nav) > .nav {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    left: 0;
+    bottom: 0;
+    transform: none;
+    inline-size: 252px;
+    width: 252px;
+    block-size: 100dvh;
+    background: #ffffff;
+    border-top: 0;
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    padding: 22px 16px;
+    gap: 20px;
+    z-index: 20;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-shadow: 4px 0 24px rgba(27, 42, 74, 0.04);
+  }
+  .app:has(> .nav) > .nav .nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 8px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .app:has(> .nav) > .nav .nav-brand img {
+    display: block;
+    inline-size: 40px;
+    block-size: 40px;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+  .app:has(> .nav) > .nav .nav-brand-txt {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+  }
+  .app:has(> .nav) > .nav .nav-brand-txt b {
+    font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--navy);
+    line-height: 1.1;
+    letter-spacing: 0.02em;
+  }
+  .app:has(> .nav) > .nav .nav-brand-txt small {
+    font-size: 0.74rem;
+    color: var(--mut);
+    font-weight: 600;
+    margin-top: 2px;
+  }
+  .app:has(> .nav) > .nav .nav-links {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .app:has(> .nav) > .nav a {
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #475569;
+    position: relative;
+    transition:
+      background 0.16s ease,
+      color 0.16s ease;
+  }
+  .app:has(> .nav) > .nav a svg {
+    inline-size: 20px;
+    block-size: 20px;
+    flex-shrink: 0;
+  }
+  .app:has(> .nav) > .nav a:hover {
+    background: #f4f6fb;
+    color: var(--navy);
+  }
+  .app:has(> .nav) > .nav a[aria-current="page"],
+  .app:has(> .nav) > .nav a.on {
+    background: #fff4e8;
+    color: var(--org);
+    font-weight: 700;
+  }
+  .app:has(> .nav) > .nav a[aria-current="page"]::before,
+  .app:has(> .nav) > .nav a.on::before {
+    content: "";
+    position: absolute;
+    inset-block: 50% auto;
+    inset-inline: 0 auto;
+    top: 50%;
+    left: 0;
+    right: auto;
+    bottom: auto;
+    transform: translateY(-50%);
+    inline-size: 4px;
+    block-size: 22px;
+    border-radius: 0 4px 4px 0;
+    background: var(--org);
+  }
+
+  /* Header & konten utama di sebelah kanan sidebar */
+  .app:has(> .nav) > .hd,
+  .app:has(> .nav) > .hx,
+  .app:has(> .nav) > .sx-hero,
+  .app:has(> .nav) .pf-hero,
+  .app:has(> .nav) .sp-hero,
+  .app:has(> .nav) .st-hero {
+    border-radius: 0;
+    padding-inline: 36px;
+    padding-block: 26px 24px;
+  }
+  .app:has(> .nav) > .hd .search {
+    max-inline-size: 460px;
+  }
+  .app:has(> .nav) > .sx-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(290px, 370px);
+    gap: 24px;
+    align-items: center;
+  }
+  .app:has(> .nav) > .sx-hero .stand-switch {
+    margin-top: 0;
+  }
+  .app:has(> .nav) > .bd,
+  .app:has(> .nav) .pf-body,
+  .app:has(> .nav) .sp-body,
+  .app:has(> .nav) .st-body {
+    max-inline-size: 1120px;
+    margin-inline: auto;
+    padding-inline: 36px;
+    padding-block-start: 24px;
+  }
+  .app:has(> .nav) .pf-body,
+  .app:has(> .nav) .sp-body {
+    max-inline-size: 860px;
+  }
+  .app:has(> .nav) .seller-menu-page .search-flat {
+    max-inline-size: 420px;
+  }
+
+  /* 2. Keranjang 2 kolom (Daftar menu kiri + Ringkasan checkout sticky kanan) */
+  .app:has(> .nav) .ck-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 24px;
+    align-items: start;
+  }
+  .app:has(> .nav) .ck-layout .ck-foot {
+    position: sticky;
+    top: 24px;
+    bottom: auto;
+    left: auto;
+    transform: none;
+    inline-size: 100%;
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 10px 28px rgba(27, 42, 74, 0.06);
+  }
+
+  /* 3. Status pesanan pembeli: 2 kolom */
+  .app:has(> .nav) .st-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    align-items: start;
+    max-inline-size: 1020px;
+  }
+  .app:has(> .nav) .st-pickup-card,
+  .app:has(> .nav) .st-cancel-banner,
+  .app:has(> .nav) .st-done-actions {
+    grid-column: 1 / -1;
+  }
+
+  /* 4. Toast terpusat pada area konten utama */
+  body:has(.app > .nav) .toast {
+    left: calc(50% + 126px);
+    bottom: 32px;
+  }
+
+  /* 5. Landing / Pilih peran: kartu split 2 kolom */
+  .app:has(.role-screen) {
+    max-inline-size: 980px;
+    margin: 40px auto;
+    min-block-size: min(620px, calc(100dvh - 80px));
+    border-radius: 28px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(27, 42, 74, 0.2);
+  }
+  .role-screen {
+    min-block-size: min(620px, calc(100dvh - 80px));
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    align-items: stretch;
+  }
+  .role-hero {
+    justify-content: center;
+    padding: 44px 36px;
+  }
+  .role-sheet {
+    border-radius: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 44px 40px;
+  }
+
+  /* 6. Alur standalone (Opsi, Bayar, QRIS, Detail Pesanan, Edit Menu) */
+  .app:not(:has(> .nav)):not(:has(.auth)):not(:has(.role-screen)) {
+    max-inline-size: 860px;
+    margin: 28px auto;
+    min-block-size: calc(100dvh - 56px);
+    border-radius: 24px;
+    box-shadow: 0 18px 48px rgba(27, 42, 74, 0.1);
+  }
+  .app:not(:has(> .nav)):not(:has(.auth)):not(:has(.role-screen)) > .foot,
+  .app:not(:has(> .nav)):not(:has(.auth)):not(:has(.role-screen)) .pd-foot {
+    inline-size: min(860px, 100%);
+    width: min(860px, 100%);
+  }
+  .pd-page {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+  .pd-page .pd-card:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (forced-colors: active) {
+  .nav a[aria-current="page"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
