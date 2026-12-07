@@ -731,6 +731,39 @@ function db_rpc(string $fn, array $args = [], bool $svc = false)
 // DAFTAR DAN LOGIN
 // =====================================================================
 
+/** Normalisasi nomor HP Indonesia menjadi format +628... */
+function hp_normal(string $raw): string
+{
+    $d = preg_replace('/\D+/', '', trim($raw));
+    if ($d === '') {
+        return '';
+    }
+    if (str_starts_with($d, '62')) {
+        $d = substr($d, 2);
+    } elseif (str_starts_with($d, '0')) {
+        $d = substr($d, 1);
+    }
+    return '+62' . $d;
+}
+
+/** Menghasilkan variasi format nomor HP (+628... dan 08...) untuk kompatibilitas akun lama. */
+function hp_kandidat(string $raw): array
+{
+    $t = trim($raw);
+    $n = hp_normal($t);
+    $list = [];
+    if ($t !== '') {
+        $list[] = $t;
+    }
+    if ($n !== '') {
+        $list[] = $n;
+        if (str_starts_with($n, '+62')) {
+            $list[] = '0' . substr($n, 3);
+        }
+    }
+    return array_values(array_unique($list));
+}
+
 /**
  * Mendaftarkan pelanggan baru.
  * $pol = true bila mahasiswa Polinema (status KTM awal: 'menunggu').
@@ -741,10 +774,12 @@ function auth_signup(
     string $nama,
     string $hp,
     bool $pol = false,
-    string $username = ''
+    string $username = '',
+    string $nim = ''
 ): array {
     $email = lc(trim($email));
     $username = trim($username);
+    $nim = trim($nim);
 
     if (
         pg_run(
@@ -765,11 +800,23 @@ function auth_signup(
         throw new SbError('Username sudah digunakan, pilih yang lain.', 422);
     }
 
+    if (
+        $nim !== '' &&
+        pg_run(
+            'SELECT 1 FROM profiles WHERE nim = :nim',
+            [':nim' => $nim]
+        )->fetch()
+    ) {
+        throw new SbError('NIM sudah terdaftar pada akun lain.', 422);
+    }
+
+    $nimVal = $nim !== '' ? $nim : null;
+
     if ($username !== '') {
         $r = pg_run(
             'INSERT INTO profiles
-                (email, username, password_hash, nama, no_hp, role, is_polinema, ktm_status)
-             VALUES (:e, :u, :h, :n, :p, :r, :pol, :ks)
+                (email, username, password_hash, nama, no_hp, nim, role, is_polinema, ktm_status)
+             VALUES (:e, :u, :h, :n, :p, :nim, :r, :pol, :ks)
              RETURNING id',
             [
                 ':e' => $email,
@@ -777,6 +824,7 @@ function auth_signup(
                 ':h' => password_hash($pw, PASSWORD_DEFAULT),
                 ':n' => $nama,
                 ':p' => $hp,
+                ':nim' => $nimVal,
                 ':r' => 'pelanggan',
                 ':pol' => $pol,
                 ':ks' => $pol ? 'menunggu' : null,
@@ -785,14 +833,15 @@ function auth_signup(
     } else {
         $r = pg_run(
             'INSERT INTO profiles
-                (email, password_hash, nama, no_hp, role, is_polinema, ktm_status)
-             VALUES (:e, :h, :n, :p, :r, :pol, :ks)
+                (email, password_hash, nama, no_hp, nim, role, is_polinema, ktm_status)
+             VALUES (:e, :h, :n, :p, :nim, :r, :pol, :ks)
              RETURNING id',
             [
                 ':e' => $email,
                 ':h' => password_hash($pw, PASSWORD_DEFAULT),
                 ':n' => $nama,
                 ':p' => $hp,
+                ':nim' => $nimVal,
                 ':r' => 'pelanggan',
                 ':pol' => $pol,
                 ':ks' => $pol ? 'menunggu' : null,

@@ -215,6 +215,19 @@
     setInterval(tick, 1000);
   }
 
+  // input khusus angka murni (tolak huruf/simbol e, +, -, . termasuk saat paste)
+  $$("[data-numeric-only]").forEach(function (inp) {
+    inp.addEventListener("keydown", function (e) {
+      if (["e", "E", "+", "-", ".", ","].indexOf(e.key) !== -1) {
+        e.preventDefault();
+      }
+    });
+    inp.addEventListener("input", function () {
+      var clean = inp.value.replace(/\D+/g, "");
+      if (inp.value !== clean) inp.value = clean;
+    });
+  });
+
   // angka dengan tombol - / + : <div data-stepper><button data-step="-1">..<input type="number">..
   $$("[data-stepper]").forEach(function (w) {
     var inp = $("input", w);

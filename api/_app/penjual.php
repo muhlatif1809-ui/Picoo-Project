@@ -487,15 +487,15 @@ function r_pen_menu_edit(): void
         value="<?= e($i['nama'] ?? '') ?>"></label>
     <div class="em-2">
       <label class="em-f">Harga<input name="harga" type="number" min="0" required placeholder="12000" inputmode="numeric"
-          value="<?= $i ? (int) $i['harga'] : '' ?>"></label>
+          data-numeric-only value="<?= $i ? (int) $i['harga'] : '' ?>"></label>
       <label class="em-f">Kategori<select name="kategori_id"><?= $opt ?></select></label>
     </div>
     <div class="em-card em-stok">
       <div><b>Stok online</b><small>Jatah untuk pesanan PICO</small></div>
       <div class="stepper-in" data-stepper>
         <button type="button" data-step="-1" aria-label="Kurangi stok"><?= ic('minus', 16) ?></button>
-        <input name="stok" type="number" min="0" required inputmode="numeric" value="<?= $i ? (int) $i['stok'] : 10 ?>"
-          aria-label="Stok">
+        <input name="stok" type="number" min="0" required inputmode="numeric" data-numeric-only
+          value="<?= $i ? (int) $i['stok'] : 10 ?>" aria-label="Stok">
         <button type="button" data-step="1" aria-label="Tambah stok"><?= ic('plus', 16) ?></button>
       </div>
     </div>
@@ -593,8 +593,14 @@ function r_pen_menu_hapus(): void
 {
   $m = need('penjual');
   $s = stand_saya($m);
+  $id = (int) ($_POST['id'] ?? 0);
   try {
-    db_delete('menu?id=eq.' . (int) ($_POST['id'] ?? 0) . '&stand_id=eq.' . (int) $s['id']);
+    $dipakai = db_sql('SELECT 1 FROM pesanan_item WHERE menu_id = :id LIMIT 1', [':id' => $id]);
+    if ($dipakai) {
+      flash('Menu tidak bisa dihapus karena sudah pernah dipesan. Nonaktifkan saklar "Tersedia" untuk menyembunyikannya.');
+      redirect('/penjual/menu');
+    }
+    db_delete('menu?id=eq.' . $id . '&stand_id=eq.' . (int) $s['id']);
     flash('Menu dihapus');
   } catch (SbError $x) {
     flash($x->getMessage());

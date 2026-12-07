@@ -189,10 +189,23 @@ function r_daftar(): void
         <input type="file" id="ktm" name="ktm" accept="image/jpeg,image/png,image/webp">
       </div>
       <fieldset id="dd" disabled>
+        <div class="fld" id="nim-w" hidden>
+          <input name="nim" id="nim" type="text" inputmode="numeric" maxlength="12" placeholder="NIM (12 digit angka)">
+          <small class="fld-hint" id="nim-hint" aria-live="polite"></small>
+        </div>
         <div class="fld"><input name="n" placeholder="Nama Lengkap" required></div>
         <div class="fld"><input name="u" placeholder="Username" autocomplete="username" required></div>
-        <div class="fld"><input name="h" type="tel" placeholder="No. handphone" required></div>
-        <div class="fld"><input name="e" type="email" placeholder="Email" required></div>
+        <div class="fld">
+          <div class="fld-hp">
+            <span class="hp-prefix">+62</span>
+            <input name="h" id="hp" type="tel" inputmode="numeric" maxlength="13" placeholder="81234567890" required>
+          </div>
+          <small class="fld-hint" id="hp-hint" aria-live="polite"></small>
+        </div>
+        <div class="fld">
+          <input name="e" id="em" type="email" placeholder="Email (contoh: nama@polinema.ac.id)" required>
+          <small class="fld-hint" id="em-hint" aria-live="polite"></small>
+        </div>
         <div class="fld"><input name="p" type="password" placeholder="Password (min. 6 karakter)" minlength="6" required>
         </div>
         <div class="fld"><input name="k" type="password" placeholder="Konfirmasi password" required></div>
@@ -207,7 +220,48 @@ function r_daftar(): void
       if (!f) return;
       var dd = document.getElementById('dd'),
         w = document.getElementById('ktm-w'),
-        k = document.getElementById('ktm');
+        k = document.getElementById('ktm'),
+        nimW = document.getElementById('nim-w'),
+        nim = document.getElementById('nim'),
+        nimHint = document.getElementById('nim-hint'),
+        hp = document.getElementById('hp'),
+        hpHint = document.getElementById('hp-hint'),
+        em = document.getElementById('em'),
+        emHint = document.getElementById('em-hint');
+
+      function setHint(el, msg, ok) {
+        if (!el) return;
+        el.textContent = msg;
+        el.className = 'fld-hint' + (msg ? (ok ? ' ok' : ' err') : '');
+      }
+
+      function cekEmail() {
+        var v = (em.value || '').trim();
+        if (!v) return setHint(emHint, '', false);
+        var valid = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(v);
+        setHint(emHint, valid ? 'Format email valid' : 'Email wajib ada @ dan domain (mis. .com, .ac.id)', valid);
+      }
+
+      function cekHp() {
+        var d = (hp.value || '').replace(/\D+/g, '');
+        if (d.indexOf('62') === 0) d = d.slice(2);
+        else if (d.indexOf('0') === 0) d = d.slice(1);
+        d = d.slice(0, 13);
+        if (hp.value !== d) hp.value = d;
+        if (!d) return setHint(hpHint, '', false);
+        if (d.charAt(0) !== '8') return setHint(hpHint, 'Nomor HP harus diawali angka 8 (setelah +62)', false);
+        var ok = d.length >= 9 && d.length <= 13;
+        setHint(hpHint, ok ? 'Nomor valid (+62' + d + ')' : 'Panjang nomor HP 9–13 digit (sekarang ' + d.length + ')', ok);
+      }
+
+      function cekNim() {
+        if (!nim || nimW.hidden) return setHint(nimHint, '', false);
+        var d = (nim.value || '').replace(/\D+/g, '').slice(0, 12);
+        if (nim.value !== d) nim.value = d;
+        if (!d) return setHint(nimHint, '', false);
+        var ok = d.length === 12;
+        setHint(nimHint, ok ? 'NIM valid (12 digit)' : 'NIM wajib 12 digit angka (sekarang ' + d.length + '/12)', ok);
+      }
 
       function sync() {
         var c = f.querySelector('input[name="s"]:checked');
@@ -215,7 +269,24 @@ function r_daftar(): void
         dd.disabled = !c;
         w.hidden = !pol;
         k.required = pol;
+        if (nimW && nim) {
+          nimW.hidden = !pol;
+          nim.required = pol;
+          if (!pol) {
+            nim.value = '';
+            setHint(nimHint, '', false);
+          }
+        }
         if (!pol) k.value = '';
+      }
+
+      em.addEventListener('input', cekEmail);
+      em.addEventListener('blur', cekEmail);
+      hp.addEventListener('input', cekHp);
+      hp.addEventListener('blur', cekHp);
+      if (nim) {
+        nim.addEventListener('input', cekNim);
+        nim.addEventListener('blur', cekNim);
       }
 
       f.addEventListener('change', function (e) {
@@ -235,28 +306,39 @@ function r_daftar_post(): void
 {
   $n = trim($_POST['n'] ?? '');
   $u = trim($_POST['u'] ?? '');
-  $h = trim($_POST['h'] ?? '');
+  $h = hp_normal((string) ($_POST['h'] ?? ''));
   $em = trim($_POST['e'] ?? '');
   $p = (string) ($_POST['p'] ?? '');
   $k = (string) ($_POST['k'] ?? '');
   $s = $_POST['s'] ?? '';
+  $nim = preg_replace('/\D+/', '', trim((string) ($_POST['nim'] ?? '')));
 
   if (!in_array($s, ['polinema', 'umum'], true)) {
     flash('Pilih dulu: mahasiswa Polinema atau bukan.');
     redirect('/daftar');
   }
   $pol = $s === 'polinema';
+  if (!$pol)
+    $nim = '';
 
-  if ($n === '' || $u === '' || $em === '' || $p === '') {
+  if ($n === '' || $u === '' || $em === '' || $p === '' || $h === '') {
     flash('Lengkapi semua data.');
+    redirect('/daftar');
+  }
+  if ($pol && !preg_match('/^[0-9]{12}$/', $nim)) {
+    flash('NIM wajib 12 digit angka untuk Civitas Polinema.');
+    redirect('/daftar');
+  }
+  if (!preg_match('/^\+628[0-9]{8,12}$/', $h)) {
+    flash('Nomor HP tidak valid. Gunakan nomor Indonesia diawali 8 (9–13 digit).');
     redirect('/daftar');
   }
   if (!preg_match('/^[a-zA-Z0-9_.\-]{3,30}$/', $u)) {
     flash('Username 3-30 karakter (huruf, angka, titik, atau underscore tanpa spasi).');
     redirect('/daftar');
   }
-  if (!filter_var($em, FILTER_VALIDATE_EMAIL)) {
-    flash('Email tidak valid.');
+  if (!filter_var($em, FILTER_VALIDATE_EMAIL) || !preg_match('/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/', $em)) {
+    flash('Format email tidak valid (wajib ada @ dan domain seperti .com atau .ac.id).');
     redirect('/daftar');
   }
   if (strlen($p) < 6) {
@@ -280,7 +362,7 @@ function r_daftar_post(): void
   }
 
   try {
-    $sess = auth_signup($em, $p, $n, $h, $pol, $u);
+    $sess = auth_signup($em, $p, $n, $h, $pol, $u, $nim);
     if ($pol) {
       try {
         ktm_simpan((string) $sess['user_id'], $ktm, $mime);
@@ -1763,12 +1845,16 @@ function r_lupa_post(): void
   }
 
   try {
+    $cands = hp_kandidat($h);
+    $h1 = $cands[0] ?? $h;
+    $h2 = $cands[1] ?? $h1;
+    $h3 = $cands[2] ?? $h1;
     $row = pg_run(
       "SELECT id FROM profiles
              WHERE (LOWER(username) = LOWER(:u) OR LOWER(email) = LOWER(:u) OR nim = :u)
-               AND no_hp = :h
+               AND no_hp IN (:h1, :h2, :h3)
              LIMIT 1",
-      [':u' => $u, ':h' => $h]
+      [':u' => $u, ':h1' => $h1, ':h2' => $h2, ':h3' => $h3]
     )->fetch();
 
     if (!$row) {
