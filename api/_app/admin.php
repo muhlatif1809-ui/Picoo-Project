@@ -90,8 +90,8 @@ function adm_bars(array $rows): string
     return $h . '</div>';
 }
 
-/** Dialog konfirmasi bergaya Figma (ikon, judul, keterangan, tombol Batal / Ya). */
-function adm_dialog_konfirmasi(string $id, string $judul, string $teks, string $aksi, array $hidden, string $ya): string
+/** Dialog konfirmasi bergaya Figma (ikon, judul, keterangan, tombol Batal/Tidak / Ya). */
+function adm_dialog_konfirmasi(string $id, string $judul, string $teks, string $aksi, array $hidden, string $ya, string $tidak = 'Batal'): string
 {
     $f = '';
     foreach ($hidden as $k => $v) {
@@ -99,7 +99,7 @@ function adm_dialog_konfirmasi(string $id, string $judul, string $teks, string $
     }
 
     return '<dialog id="' . e($id) . '" class="adm-dlg adm-dlg-ask"><div class="ask-ic">' . ic('trash', 22) . '</div><h3>' . e($judul) . '</h3><p>' . e($teks) . '</p>'
-        . '<form method="post" action="' . e($aksi) . '">' . $f . '<div class="ask-btns"><button type="button" class="btn sec" onclick="this.closest(\'dialog\').close()">Batal</button>'
+        . '<form method="post" action="' . e($aksi) . '">' . $f . '<div class="ask-btns"><button type="button" class="btn sec" onclick="this.closest(\'dialog\').close()">' . e($tidak) . '</button>'
         . '<button class="btn danger">' . e($ya) . '</button></div></form></dialog>';
 }
 
@@ -582,20 +582,24 @@ function r_adm_stand(): void
                             </div><?php else: ?><span class="mut">Belum ada</span><?php endif; ?>
                     </td>
                     <td data-l="Aksi">
-                        <details class="act">
-                            <summary><?= $s['penjual_id'] ? 'Reset password' : 'Buat akun penjual' ?></summary>
-                            <?php if ($s['penjual_id']): ?>
-                                <form method="post" action="/admin/stand/reset" class="frm"><input type="hidden" name="stand"
-                                        value="<?= (int) $s['id'] ?>"><input name="password" type="password" minlength="6"
-                                        placeholder="Password baru" required><button class="btn sm">Ganti</button></form>
-                            <?php else: ?>
-                                <form method="post" action="/admin/stand/penjual" class="frm"><input type="hidden" name="stand"
-                                        value="<?= (int) $s['id'] ?>"><input name="nama" placeholder="Nama penjual" required><input
-                                        name="email" type="email" placeholder="Email login" required><input name="password"
-                                        type="password" minlength="6" placeholder="Password awal" required><button
-                                        class="btn sm">Buat akun</button></form>
-                            <?php endif; ?>
-                        </details>
+                        <div style="display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap">
+                            <details class="act">
+                                <summary><?= $s['penjual_id'] ? 'Reset password' : 'Buat akun penjual' ?></summary>
+                                <?php if ($s['penjual_id']): ?>
+                                    <form method="post" action="/admin/stand/reset" class="frm"><input type="hidden" name="stand"
+                                            value="<?= (int) $s['id'] ?>"><input name="password" type="password" minlength="6"
+                                            placeholder="Password baru" required><button class="btn sm">Ganti</button></form>
+                                <?php else: ?>
+                                    <form method="post" action="/admin/stand/penjual" class="frm"><input type="hidden" name="stand"
+                                            value="<?= (int) $s['id'] ?>"><input name="nama" placeholder="Nama penjual" required><input
+                                            name="email" type="email" placeholder="Email login" required><input name="password"
+                                            type="password" minlength="6" placeholder="Password awal" required><button
+                                            class="btn sm">Buat akun</button></form>
+                                <?php endif; ?>
+                            </details>
+                            <button type="button" class="ic-btn danger" data-open="dlg-st-del-<?= (int) $s['id'] ?>"
+                                title="Hapus stand" aria-label="Hapus stand <?= e($s['nama']) ?>"><?= ic('trash', 17) ?></button>
+                        </div>
                     </td>
                 </tr>
             <?php endforeach;
@@ -603,6 +607,20 @@ function r_adm_stand(): void
                 echo '<tr><td colspan="6" class="mut">Belum ada stand.</td></tr>'; ?>
         </table>
     </div>
+    <?php foreach ($stands as $s):
+        $ketHapus = 'Hapus stand "' . $s['nama'] . '" beserta seluruh menu, riwayat pesanan'
+            . ($s['penjual_id'] ? ', dan akun penjualnya' : '')
+            . '? Tindakan ini tidak bisa dibatalkan.';
+        echo adm_dialog_konfirmasi(
+            'dlg-st-del-' . (int) $s['id'],
+            'Konfirmasi hapus stand?',
+            $ketHapus,
+            '/admin/stand/hapus',
+            ['stand' => (int) $s['id']],
+            'Ya, Hapus',
+            'Tidak'
+        );
+    endforeach; ?>
     <?php adm_layout('Stand', ob_get_clean(), 'stand');
 }
 
@@ -684,6 +702,69 @@ function r_adm_stand_reset(): void
         flash('Password diganti');
     } catch (SbError $x) {
         flash($x->getMessage());
+    }
+    redirect('/admin/stand');
+}
+
+function r_adm_stand_hapus(): void
+{
+    adm_need();
+    $sid = (int) ($_POST['stand'] ?? 0);
+    try {
+        $s = db_get('stands?select=id,nama,penjual_id&id=eq.' . $sid)[0] ?? null;
+        if (!$s)
+            throw new SbError('Stand tidak ditemukan.');
+
+        $pid = (string) ($s['penjual_id'] ?? '');
+        $db = pdo();
+        $db->beginTransaction();
+        try {
+            // 1. Hapus item pesanan & riwayat pesanan milik stand ini
+            pg_run(
+                'DELETE FROM pesanan_item
+                 WHERE pesanan_id IN (SELECT id FROM pesanan WHERE stand_id = :id)
+                    OR menu_id IN (SELECT id FROM menu WHERE stand_id = :id)',
+                [':id' => $sid]
+            );
+            pg_run('DELETE FROM pesanan WHERE stand_id = :id', [':id' => $sid]);
+
+            // 2. Hapus seluruh menu milik stand ini
+            pg_run('DELETE FROM menu WHERE stand_id = :id', [':id' => $sid]);
+
+            // 3. Hapus stand itu sendiri
+            pg_run('DELETE FROM stands WHERE id = :id', [':id' => $sid]);
+
+            // 4. Hapus akun penjual terkait jika tidak dipakai stand lain
+            if ($pid !== '') {
+                $lain = db_sql('SELECT 1 FROM stands WHERE penjual_id = :p LIMIT 1', [':p' => $pid]);
+                if (!$lain) {
+                    $db->exec('SAVEPOINT sp_del_penjual');
+                    try {
+                        pg_run("DELETE FROM profiles WHERE id = :p AND role = 'penjual'", [':p' => $pid]);
+                        $db->exec('RELEASE SAVEPOINT sp_del_penjual');
+                    } catch (Throwable $e) {
+                        $db->exec('ROLLBACK TO SAVEPOINT sp_del_penjual');
+                        pg_run(
+                            "UPDATE profiles SET password_hash = '!' || password_hash
+                             WHERE id = :p AND role = 'penjual' AND LEFT(COALESCE(password_hash, ''), 1) <> '!'",
+                            [':p' => $pid]
+                        );
+                    }
+                }
+            }
+
+            $db->commit();
+        } catch (Throwable $t) {
+            if ($db->inTransaction())
+                $db->rollBack();
+            throw $t;
+        }
+
+        flash('Stand "' . $s['nama'] . '" berhasil dihapus.');
+    } catch (SbError $x) {
+        flash($x->getMessage());
+    } catch (Throwable $t) {
+        flash('Gagal menghapus stand: ' . $t->getMessage());
     }
     redirect('/admin/stand');
 }

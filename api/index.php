@@ -59,6 +59,7 @@ $routes = [
     'POST /admin/stand/tambah' => 'r_adm_stand_tambah',
     'POST /admin/stand/penjual' => 'r_adm_stand_penjual',
     'POST /admin/stand/reset' => 'r_adm_stand_reset',
+    'POST /admin/stand/hapus' => 'r_adm_stand_hapus',
     'GET /admin/pengguna' => 'r_adm_pengguna',
     'GET /admin/pengguna/tambah' => 'r_adm_pengguna_tambah',
     'POST /admin/pengguna/simpan' => 'r_adm_pengguna_simpan',
